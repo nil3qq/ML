@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Lab: How Machine Learning Works</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            accent: {
+              50: '#eef2ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle scientific grid background */
+    .lab-grid {
+      background-size: 24px 24px;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+    }
+    .dark .lab-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+    }
+    /* Range slider polish */
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+    /* Hide scrollbar on horizontal nav on tiny screens while allowing scroll */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#overview" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-mono text-sm font-semibold shadow-sm group-hover:bg-indigo-500 transition">
+          ML
+        </span>
+        <span class="font-semibold tracking-tight text-sm sm:text-base">
+          ML Lab <span class="hidden sm:inline text-slate-400 dark:text-slate-500 font-normal">· Interactive Guide</span>
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+        <a href="#overview" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Overview</a>
+        <a href="#paradigms" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Paradigms</a>
+        <a href="#linear-lab" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Linear Regression Lab</a>
+        <a href="#overfitting" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Overfitting &amp; Bias-Variance</a>
+        <a href="#neural-nets" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Neural Networks</a>
+        <a href="#quiz" class="nav-link px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-900 whitespace-nowrap transition">Quiz</a>
+      </nav>
+
+      <button id="themeToggle" type="button" aria-label="Toggle dark or light theme" class="shrink-0 p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-500/50 transition">
+        <!-- Sun icon (shown in dark mode) -->
+        <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <!-- Moon icon (shown in light mode) -->
+        <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Hero & Overview Section -->
+    <section id="overview" class="lab-grid border-b border-slate-200/80 dark:border-slate-800/80 py-14 sm:py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 mb-5">
+            <span>Foundations of Statistical Learning</span>
+          </div>
+          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+            How Machine Learning Works
+          </h1>
+          <p class="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+            Instead of hand-coding brittle rules for every edge case, machine learning infers a parameterized function from examples—then refines it by measuring and minimizing prediction error.
+          </p>
+        </div>
+
+        <!-- Traditional Programming vs Machine Learning Comparison -->
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Traditional Programming</h2>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Deterministic Rules</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+              <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Data</span>
+              <span class="text-slate-400">+</span>
+              <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Explicit Rules</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Answers</span>
+            </div>
+            <p class="mt-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Engineers write <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">if/else</code> logic and math formulas directly. Great for tax brackets or sorting; breaks down when recognizing handwriting or speech.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-indigo-500/30 dark:border-indigo-400/30 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Machine Learning</h2>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Learned Parameters</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+              <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Data</span>
+              <span class="text-slate-400">+</span>
+              <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Answers</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-2 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">Model (Rules)</span>
+            </div>
+            <p class="mt-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              An algorithm searches a hypothesis space to fit observed input–output pairs, producing weights that generalize to unseen examples.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4-Step ML Pipeline Diagram -->
+        <div class="mt-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <h3 class="text-lg font-semibold tracking-tight">The Core ML Pipeline</h3>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Click any stage to inspect</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 relative">
+            <button type="button" data-stage="0" class="pipeline-btn text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-500/5 transition">
+              <div class="flex items-center justify-between text-xs font-mono text-indigo-600 dark:text-indigo-400 mb-1.5">
+                <span>01 · DATA</span>
+                <span>→</span>
+              </div>
+              <div class="font-semibold text-sm">Collection &amp; Splits</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Raw samples, labels, train/val/test isolation.</p>
+            </button>
+
+            <button type="button" data-stage="1" class="pipeline-btn text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 mb-1.5">
+                <span>02 · FEATURES</span>
+                <span>→</span>
+              </div>
+              <div class="font-semibold text-sm">Representation (X)</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Scaling, encodings, polynomials, embeddings.</p>
+            </button>
+
+            <button type="button" data-stage="2" class="pipeline-btn text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 mb-1.5">
+                <span>03 · MODEL &amp; LOSS</span>
+                <span>→</span>
+              </div>
+              <div class="font-semibold text-sm">Hypothesis &amp; Error</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ŷ = fθ(x) and L(y, ŷ) quantifying mistakes.</p>
+            </button>
+
+            <button type="button" data-stage="3" class="pipeline-btn text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 mb-1.5">
+                <span>04 · OPTIMIZATION</span>
+                <span>↺</span>
+              </div>
+              <div class="font-semibold text-sm">Parameter Updates</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">θ ← θ − α∇θL via gradient descent.</p>
+            </button>
+          </div>
+
+          <div id="pipelineDetail" class="mt-5 p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong class="text-slate-900 dark:text-white">Data:</strong> Quality beats quantity when labels are leaky or biased. Always hold out a test set untouched during training so you can measure true generalization.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Paradigms Section -->
+    <section id="paradigms" class="py-16 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Learning Paradigms</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">Three Ways Models Learn</h2>
+          </div>
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-paradigm="supervised" class="paradigm-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">Supervised</button>
+            <button type="button" role="tab" aria-selected="false" data-paradigm="unsupervised" class="paradigm-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Unsupervised</button>
+            <button type="button" role="tab" aria-selected="false" data-paradigm="reinforcement" class="paradigm-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Reinforcement</button>
+          </div>
+        </div>
+
+        <div id="paradigmCard" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Linear Regression & Gradient Descent Playground -->
+    <section id="linear-lab" class="py-16 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Interactive Lab 01</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">Linear Regression &amp; Gradient Descent</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+            Click anywhere on the scatter plot to add data points. Watch how gradient descent nudges slope (<code class="font-mono text-xs">w</code>) and intercept (<code class="font-mono text-xs">b</code>) downhill along the Mean Squared Error surface.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Canvases -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Data &amp; Fitted Line (ŷ = wx + b)</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-preset="linear" class="lr-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 hover:bg-indigo-500/20 transition">Linear</button>
+                  <button type="button" data-preset="noisy" class="lr-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Noisy</button>
+                  <button type="button" data-preset="curved" class="lr-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Curved</button>
+                  <button type="button" id="lrClear" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 hover:bg-rose-500/20 transition">Clear</button>
+                </div>
+              </div>
+              <div class="w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-800">
+                <canvas id="lrCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Live MSE Loss Curve</span>
+                <span id="lrLossBadge" class="font-mono text-xs text-indigo-600 dark:text-indigo-400">MSE: —</span>
+              </div>
+              <div class="w-full h-40 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-800">
+                <canvas id="lrLossCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls & Readouts -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+              <div>
+                <div class="flex justify-between text-sm mb-1.5">
+                  <label for="lrRate" class="font-medium">Learning Rate (α)</label>
+                  <span id="lrRateVal" class="font-mono text-indigo-600 dark:text-indigo-400">0.05</span>
+                </div>
+                <input id="lrRate" type="range" min="0.005" max="0.25" step="0.005" value="0.05" class="w-full" />
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Too high overshoots; too low crawls.</p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button id="lrPlayBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium shadow-sm transition">Play</button>
+                <button id="lrStepBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition">Step</button>
+                <button id="lrResetBtn" type="button" class="py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition">Reset θ</button>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5 font-mono text-xs sm:text-sm">
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Epoch</span>
+                  <span id="lrEpoch" class="font-semibold">0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Slope (w)</span>
+                  <span id="lrW" class="font-semibold">0.000</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Intercept (b)</span>
+                  <span id="lrB" class="font-semibold">0.000</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-center">
+                  <span id="lrEquation" class="text-indigo-600 dark:text-indigo-400 font-semibold">ŷ = 0.00x + 0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Overfitting & Bias-Variance Lab -->
+    <section id="overfitting" class="py-16 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Interactive Lab 02</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">Overfitting, Underfitting &amp; Bias–Variance</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+            Adjust polynomial degree from 1 (rigid) to 9 (wiggly). Toggle the train/test split to see why memorizing training noise ruins validation error.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-mono">
+              <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Train</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Validation</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-500"></span> Fit Curve</span>
+              </div>
+              <span id="fitDiagnosis" class="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Balanced Fit</span>
+            </div>
+            <div class="w-full h-80 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-800">
+              <canvas id="polyCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+            <div>
+              <div class="flex justify-between text-sm mb-1.5">
+                <label for="polyDegree" class="font-medium">Polynomial Degree</label>
+                <span id="polyDegreeVal" class="font-mono text-indigo-600 dark:text-indigo-400">3</span>
+              </div>
+              <input id="polyDegree" type="range" min="1" max="9" step="1" value="3" class="w-full" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
+                <span>1 (High Bias)</span>
+                <span>9 (High Variance)</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <div>
+                <div class="text-sm font-medium">Train / Test Split</div>
+                <div id="splitLabel" class="text-xs text-slate-500 dark:text-slate-400">70% Train / 30% Val</div>
+              </div>
+              <button id="splitToggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition">Toggle Split</button>
+            </div>
+
+            <button id="resampleBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition">
+              Generate New Noisy Sample
+            </button>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 font-mono text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Train MSE</span>
+                <span id="trainMse" class="font-semibold text-indigo-600 dark:text-indigo-400">—</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Validation MSE</span>
+                <span id="valMse" class="font-semibold text-amber-600 dark:text-amber-400">—</span>
+              </div>
+              <p class="text-xs font-sans text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
+                Notice the U-shaped generalization gap: low-degree models underfit both sets; high-degree models crush training MSE while validation MSE explodes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Interactive Neural Network Visualizer -->
+    <section id="neural-nets" class="py-16 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Interactive Lab 03</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">Neural Network Inspector</h2>
+            <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              Click any neuron in the input, hidden, or output layers to inspect its activation, incoming weights, and gradients.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button id="nnForwardBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">Run Forward Pass</button>
+            <button id="nnBackpropBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition">Step Backprop</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-800">
+              <canvas id="nnCanvas" class="w-full h-full block cursor-pointer"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Selected Neuron</span>
+                <span id="nnNodeBadge" class="font-mono text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">H1</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 my-4 font-mono">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                  <div class="text-[11px] text-slate-500">Activation (a)</div>
+                  <div id="nnActivation" class="text-lg font-semibold mt-0.5">0.74</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                  <div class="text-[11px] text-slate-500">Grad (∂L/∂z)</div>
+                  <div id="nnGrad" class="text-lg font-semibold mt-0.5">-0.12</div>
+                </div>
+              </div>
+              <div id="nnWeightsList" class="space-y-1.5 text-xs font-mono text-slate-600 dark:text-slate-300"></div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-2">
+              <p><strong class="text-slate-900 dark:text-white">Forward Prop:</strong> Inputs are multiplied by weights, summed with a bias, and squashed by a non-linearity (like ReLU or tanh) to form predictions.</p>
+              <p><strong class="text-slate-900 dark:text-white">Backprop:</strong> The chain rule sends error signals backward from the output loss so every weight knows which direction reduces mistakes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Knowledge Check Quiz -->
+    <section id="quiz" class="py-16 sm:py-20">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Knowledge Check</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">Test Your Intuition</h2>
+          </div>
+          <div class="font-mono text-sm px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            Score: <span id="quizScore" class="font-semibold text-indigo-600 dark:text-indigo-400">0 / 5</span>
+          </div>
+        </div>
+
+        <div id="quizContainer" class="space-y-5"></div>
+
+        <div class="mt-8 flex justify-end">
+          <button id="quizResetBtn" type="button" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition">
+            Reset Quiz
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+    ML Lab · Interactive Educational Playground · Self-contained high-DPI Canvas simulations
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. Theme Toggle (persisted in localStorage, respects system preference)
+    // =========================================================================
+    (function initTheme() {
+      const root = document.documentElement;
+      const saved = localStorage.getItem('ml-lab-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        root.classList.toggle('dark');
+        localStorage.setItem('ml-lab-theme', root.classList.contains('dark') ? 'dark' : 'light');
+        redrawAllCanvases();
+      });
+    })();
+
+    // High-DPI Canvas helper
+    function setupHiDPICanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h, isDark: document.documentElement.classList.contains('dark') };
+    }
+
+    // =========================================================================
+    // 2. Pipeline Stage Inspector
+    // =========================================================================
+    (function initPipeline() {
+      const stages = [
+        '<strong>Data:</strong> Quality beats quantity when labels are leaky or biased. Always hold out a test set untouched during training so you can measure true generalization.',
+        '<strong>Features:</strong> Models operate on numbers. Normalizing scales, one-hot encoding categories, or extracting embeddings determines which patterns are linearly separable.',
+        '<strong>Model &amp; Loss:</strong> A hypothesis class defines candidate curves; a loss function (like MSE or cross-entropy) scores how far predictions sit from ground truth.',
+        '<strong>Optimization:</strong> Gradient descent computes partial derivatives of the loss with respect to parameters and steps downhill until convergence.'
+      ];
+      const buttons = document.querySelectorAll('.pipeline-btn');
+      const detail = document.getElementById('pipelineDetail');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.stage);
+          buttons.forEach((b) => {
+            b.classList.remove('border-2', 'border-indigo-600', 'bg-indigo-500/5');
+            b.classList.add('border', 'border-slate-200', 'dark:border-slate-800');
+          });
+          btn.classList.remove('border', 'border-slate-200', 'dark:border-slate-800');
+          btn.classList.add('border-2', 'border-indigo-600', 'bg-indigo-500/5');
+          detail.innerHTML = stages[idx];
+        });
+      });
+    })();
+
+    // =========================================================================
+    // 3. Paradigms Tabs
+    // =========================================================================
+    (function initParadigms() {
+      const data = {
+        supervised: {
+          title: 'Supervised Learning',
+          subtitle: 'Learn a mapping f(x) ≈ y from labeled input–output pairs.',
+          examples: ['House price regression', 'Email spam classification', 'Medical image segmentation'],
+          signal: 'Direct ground-truth labels (y) for every training row.',
+          metric: 'MSE, MAE, Accuracy, F1, AUC-ROC',
+          diagram: ['Input X', 'Model fθ', 'ŷ vs y', 'Loss L']
+        },
+        unsupervised: {
+          title: 'Unsupervised Learning',
+          subtitle: 'Discover hidden structure, clusters, or manifolds without labels.',
+          examples: ['Customer segmentation (k-means)', 'PCA dimensionality reduction', 'Anomaly detection'],
+          signal: 'Intrinsic geometry, reconstruction error, or density.',
+          metric: 'Silhouette score, Explained variance, Likelihood',
+          diagram: ['Raw X', 'Encoder', 'Latent Z', 'Clusters / Recon']
+        },
+        reinforcement: {
+          title: 'Reinforcement Learning',
+          subtitle: 'Learn a policy π(a|s) through sequential trial, error, and delayed rewards.',
+          examples: ['Game-playing agents', 'Robotics locomotion', 'RLHF alignment'],
+          signal: 'Scalar reward rₜ and environment state transitions.',
+          metric: 'Cumulative discounted return Gₜ',
+          diagram: ['State sₜ', 'Policy π', 'Action aₜ', 'Reward rₜ']
+        }
+      };
+
+      const card = document.getElementById('paradigmCard');
+      const tabs = document.querySelectorAll('.paradigm-tab');
+
+      function render(key) {
+        const d = data[key];
+        card.innerHTML = `
+          <div class="lg:col-span-7 space-y-4">
+            <h3 class="text-2xl font-semibold tracking-tight">${d.title}</h3>
+            <p class="text-slate-600 dark:text-slate-300">${d.subtitle}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                <div class="text-xs font-mono text-slate-400 uppercase">Feedback Signal</div>
+                <div class="mt-1 font-medium">${d.signal}</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                <div class="text-xs font-mono text-slate-400 uppercase">Typical Metrics</div>
+                <div class="mt-1 font-medium">${d.metric}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${d.examples.map((ex) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">${ex}</span>`).join('')}
+            </div>
+          </div>
+          <div class="lg:col-span-5">
+            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-3 font-mono text-xs text-center">
+              ${d.diagram.map((box, i) => `
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-1">
+                  <span class="text-slate-400">0${i + 1}</span>
+                  <span class="font-semibold text-sm text-indigo-600 dark:text-indigo-400">${box}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'paradigm-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'paradigm-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
+          render(tab.dataset.paradigm);
+        });
+      });
+      render('supervised');
+    })();
+
+    // =========================================================================
+    // 4. Linear Regression & Gradient Descent Lab
+    // =========================================================================
+    const lrState = {
+      points: [],
+      w: 0,
+      b: 0,
+      epoch: 0,
+      lossHistory: [],
+      playing: false,
+      rafId: null
+    };
+
+    function loadLrPreset(type) {
+      lrState.points = [];
+      const n = 22;
+      for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1)) * 2 - 1; // [-1, 1]
+        let y = 0.7 * x + 0.1;
+        if (type === 'noisy') y += (Math.sin(i * 7.3) * 0.35);
+        if (type === 'curved') y = 0.85 * x * x - 0.35 + (Math.cos(i * 5.1) * 0.08);
+        y = Math.max(-0.95, Math.min(0.95, y));
+        lrState.points.push({ x, y });
+      }
+      resetLrParams();
+    }
+
+    function computeMse() {
+      if (lrState.points.length === 0) return 0;
+      let sum = 0;
+      for (const p of lrState.points) {
+        const err = (lrState.w * p.x + lrState.b) - p.y;
+        sum += err * err;
+      }
+      return sum / lrState.points.length;
+    }
+
+    function stepGradientDescent() {
+      const n = lrState.points.length;
+      if (n === 0) return;
+      const alpha = Number(document.getElementById('lrRate').value);
+      let dw = 0;
+      let db = 0;
+      for (const p of lrState.points) {
+        const err = (lrState.w * p.x + lrState.b) - p.y;
+        dw += (2 / n) * err * p.x;
+        db += (2 / n) * err;
+      }
+      lrState.w -= alpha * dw;
+      lrState.b -= alpha * db;
+      lrState.epoch += 1;
+      const mse = computeMse();
+      lrState.lossHistory.push(Number.isFinite(mse) ? Math.min(mse, 10) : 10);
+      if (lrState.lossHistory.length > 180) lrState.lossHistory.shift();
+      updateLrUI();
+      drawLinearRegression();
+    }
+
+    function resetLrParams() {
+      lrState.w = 0;
+      lrState.b = 0;
+      lrState.epoch = 0;
+      const mse = computeMse();
+      lrState.lossHistory = [mse];
+      updateLrUI();
+      drawLinearRegression();
+    }
+
+    function updateLrUI() {
+      const mse = computeMse();
+      document.getElementById('lrEpoch').textContent = String(lrState.epoch);
+      document.getElementById('lrW').textContent = lrState.w.toFixed(3);
+      document.getElementById('lrB').textContent = lrState.b.toFixed(3);
+      document.getElementById('lrEquation').textContent = `ŷ = ${lrState.w.toFixed(2)}x ${lrState.b >= 0 ? '+' : '-'} ${Math.abs(lrState.b).toFixed(2)}`;
+      document.getElementById('lrLossBadge').textContent = `MSE: ${Number.isFinite(mse) ? mse.toFixed(4) : '∞'}`;
+    }
+
+    function drawLinearRegression() {
+      const canvas = document.getElementById('lrCanvas');
+      const { ctx, w, h, isDark } = setupHiDPICanvas(canvas);
+      const pad = 28;
+
+      ctx.fillStyle = isDark ? '#020617' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      // Axes
+      ctx.strokeStyle = isDark ? '#1e293b' : '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, h / 2); ctx.lineTo(w - pad, h / 2);
+      ctx.moveTo(w / 2, pad); ctx.lineTo(w / 2, h - pad);
+      ctx.stroke();
+
+      const toPx = (x, y) => [
+        pad + ((x + 1) / 2) * (w - pad * 2),
+        h - pad - ((y + 1) / 2) * (h - pad * 2)
+      ];
+
+      // Fitted line
+      const [x1, y1] = toPx(-1.1, lrState.w * -1.1 + lrState.b);
+      const [x2, y2] = toPx(1.1, lrState.w * 1.1 + lrState.b);
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Residuals & points
+      for (const p of lrState.points) {
+        const [px, py] = toPx(p.x, p.y);
+        const [, ry] = toPx(p.x, lrState.w * p.x + lrState.b);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, ry);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Loss curve canvas
+      const lossCanvas = document.getElementById('lrLossCanvas');
+      const l = setupHiDPICanvas(lossCanvas);
+      l.ctx.fillStyle = l.isDark ? '#020617' : '#f8fafc';
+      l.ctx.fillRect(0, 0, l.w, l.h);
+
+      const hist = lrState.lossHistory;
+      if (hist.length > 1) {
+        const maxVal = Math.max(...hist, 0.05);
+        l.ctx.strokeStyle = '#10b981';
+        l.ctx.lineWidth = 2;
+        l.ctx.beginPath();
+        hist.forEach((val, i) => {
+          const lx = 12 + (i / (hist.length - 1)) * (l.w - 24);
+          const ly = l.h - 14 - (val / maxVal) * (l.h - 28);
+          if (i === 0) l.ctx.moveTo(lx, ly);
+          else l.ctx.lineTo(lx, ly);
+        });
+        l.ctx.stroke();
+      }
+    }
+
+    (function initLinearLab() {
+      const canvas = document.getElementById('lrCanvas');
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const pad = 28;
+        const x = ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 2 - 1;
+        const y = 1 - ((e.clientY - rect.top - pad) / (rect.height - pad * 2)) * 2;
+        lrState.points.push({ x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) });
+        updateLrUI();
+        drawLinearRegression();
+      });
+
+      document.querySelectorAll('.lr-preset').forEach((btn) => {
+        btn.addEventListener('click', () => loadLrPreset(btn.dataset.preset));
+      });
+      document.getElementById('lrClear').addEventListener('click', () => {
+        lrState.points = [];
+        resetLrParams();
+      });
+      document.getElementById('lrRate').addEventListener('input', (e) => {
+        document.getElementById('lrRateVal').textContent = Number(e.target.value).toFixed(3);
+      });
+      document.getElementById('lrStepBtn').addEventListener('click', stepGradientDescent);
+      document.getElementById('lrResetBtn').addEventListener('click', resetLrParams);
+
+      const playBtn = document.getElementById('lrPlayBtn');
+      function loop() {
+        if (!lrState.playing) return;
+        stepGradientDescent();
+        lrState.rafId = requestAnimationFrame(loop);
+      }
+      playBtn.addEventListener('click', () => {
+        lrState.playing = !lrState.playing;
+        playBtn.textContent = lrState.playing ? 'Pause' : 'Play';
+        if (lrState.playing) loop();
+        else if (lrState.rafId) cancelAnimationFrame(lrState.rafId);
+      });
+
+      loadLrPreset('linear');
+    })();
+
+    // =========================================================================
+    // 5. Overfitting & Bias-Variance Lab (Polynomial Fit with Ridge Regularization)
+    // =========================================================================
+    const polyState = {
+      samples: [],
+      splitRatio: 0.7, // toggles 0.7 / 0.5
+      seed: 1
+    };
+
+    function generatePolySamples() {
+      polyState.samples = [];
+      const total = 36;
+      for (let i = 0; i < total; i++) {
+        const x = -1 + (2 * i) / (total - 1) + Math.sin(i * 12.9898 + polyState.seed) * 0.04;
+        const clampedX = Math.max(-1, Math.min(1, x));
+        const trueY = Math.sin(Math.PI * clampedX * 0.85) * 0.75;
+        const noise = Math.sin(i * 78.233 + polyState.seed * 3.7) * 0.24;
+        polyState.samples.push({ x: clampedX, y: trueY + noise });
+      }
+    }
+
+    function fitPolynomial(points, degree) {
+      const n = points.length;
+      const m = degree + 1;
+      // Normal equations with tiny ridge for numerical stability
+      const A = Array.from({ length: m }, () => Array(m).fill(0));
+      const b = Array(m).fill(0);
+      for (const p of points) {
+        const xp = [1];
+        for (let d = 1; d <= degree * 2; d++) xp.push(xp[d - 1] * p.x);
+        for (let r = 0; r < m; r++) {
+          b[r] += xp[r] * p.y;
+          for (let c = 0; c < m; c++) {
+            A[r][c] += xp[r + c];
+          }
+        }
+      }
+      for (let i = 1; i < m; i++) A[i][i] += 1e-6;
+
+      // Gaussian elimination with partial pivoting
+      for (let i = 0; i < m; i++) {
+        let maxRow = i;
+        for (let r = i + 1; r < m; r++) {
+          if (Math.abs(A[r][i]) > Math.abs(A[maxRow][i])) maxRow = r;
+        }
+        [A[i], A[maxRow]] = [A[maxRow], A[i]];
+        [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        const pivot = A[i][i] || 1e-9;
+        for (let r = i + 1; r < m; r++) {
+          const factor = A[r][i] / pivot;
+          for (let c = i; c < m; c++) A[r][c] -= factor * A[i][c];
+          b[r] -= factor * b[i];
+        }
+      }
+      const coeffs = Array(m).fill(0);
+      for (let i = m - 1; i >= 0; i--) {
+        let sum = b[i];
+        for (let c = i + 1; c < m; c++) sum -= A[i][c] * coeffs[c];
+        coeffs[i] = sum / (A[i][i] || 1e-9);
+      }
+      return coeffs;
+    }
+
+    function evalPoly(coeffs, x) {
+      let y = 0;
+      let pow = 1;
+      for (const c of coeffs) {
+        y += c * pow;
+        pow *= x;
+      }
+      return y;
+    }
+
+    function drawPolyLab() {
+      const degree = Number(document.getElementById('polyDegree').value);
+      document.getElementById('polyDegreeVal').textContent = String(degree);
+
+      const splitIdx = Math.max(4, Math.floor(polyState.samples.length * polyState.splitRatio));
+      const train = polyState.samples.slice(0, splitIdx);
+      const val = polyState.samples.slice(splitIdx);
+      const coeffs = fitPolynomial(train, degree);
+
+      const mse = (pts) => {
+        if (!pts.length) return 0;
+        return pts.reduce((acc, p) => acc + Math.pow(evalPoly(coeffs, p.x) - p.y, 2), 0) / pts.length;
+      };
+      const trMse = mse(train);
+      const vaMse = mse(val);
+
+      document.getElementById('trainMse').textContent = trMse.toFixed(4);
+      document.getElementById('valMse').textContent = vaMse.toFixed(4);
+
+      const diag = document.getElementById('fitDiagnosis');
+      if (degree <= 2 && vaMse > 0.08) {
+        diag.textContent = 'Underfitting (High Bias)';
+      } else if (degree >= 7 && vaMse > trMse * 1.8) {
+        diag.textContent = 'Overfitting (High Variance)';
+      } else {
+        diag.textContent = 'Balanced Generalization';
+      }
+
+      const canvas = document.getElementById('polyCanvas');
+      const { ctx, w, h, isDark } = setupHiDPICanvas(canvas);
+      const pad = 28;
+      ctx.fillStyle = isDark ? '#020617' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      const toPx = (x, y) => [
+        pad + ((x + 1) / 2) * (w - pad * 2),
+        h - pad - (Math.max(-1.4, Math.min(1.4, y)) + 1.4) / 2.8 * (h - pad * 2)
+      ];
+
+      // Polynomial curve
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const x = -1 + (2 * i) / 120;
+        const [px, py] = toPx(x, evalPoly(coeffs, x));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Train points
+      for (const p of train) {
+        const [px, py] = toPx(p.x, p.y);
+        ctx.fillStyle = '#4f46e5';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Validation points
+      for (const p of val) {
+        const [px, py] = toPx(p.x, p.y);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    (function initPolyLab() {
+      generatePolySamples();
+      document.getElementById('polyDegree').addEventListener('input', drawPolyLab);
+      document.getElementById('splitToggle').addEventListener('click', () => {
+        polyState.splitRatio = polyState.splitRatio > 0.6 ? 0.5 : 0.7;
+        document.getElementById('splitLabel').textContent =
+          polyState.splitRatio > 0.6 ? '70% Train / 30% Val' : '50% Train / 50% Val';
+        drawPolyLab();
+      });
+      document.getElementById('resampleBtn').addEventListener('click', () => {
+        polyState.seed += 1;
+        generatePolySamples();
+        drawPolyLab();
+      });
+      drawPolyLab();
+    })();
+
+    // =========================================================================
+    // 6. Interactive Neural Network Visualizer
+    // =========================================================================
+    const nnState = {
+      layers: [
+        [
+          { id: 'X1', a: 0.8, g: 0.0 },
+          { id: 'X2', a: -0.4, g: 0.0 }
+        ],
+        [
+          { id: 'H1', a: 0.62, g: -0.14 },
+          { id: 'H2', a: 0.31, g: 0.09 },
+          { id: 'H3', a: -0.22, g: -0.05 }
+        ],
+        [
+          { id: 'Ŷ', a: 0.71, g: -0.29 }
+        ]
+      ],
+      weights: [
+        [[0.7, -0.5, 0.3], [-0.4, 0.8, 0.6]],
+        [[0.9], [-0.6], [0.4]]
+      ],
+      selected: { l: 1, n: 0 },
+      nodeCoords: []
+    };
+
+    function renderNnInspector() {
+      const { l, n } = nnState.selected;
+      const node = nnState.layers[l][n];
+      document.getElementById('nnNodeBadge').textContent = node.id;
+      document.getElementById('nnActivation').textContent = node.a.toFixed(2);
+      document.getElementById('nnGrad').textContent = node.g.toFixed(2);
+
+      const list = document.getElementById('nnWeightsList');
+      if (l === 0) {
+        list.innerHTML = '<div class="text-slate-400">Input layer has no incoming weights.</div>';
+      } else {
+        const prev = nnState.layers[l - 1];
+        list.innerHTML = prev.map((pNode, idx) => {
+          const w = nnState.weights[l - 1][idx][n];
+          return `<div class="flex justify-between px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800">
+            <span>${pNode.id} → ${node.id}</span>
+            <span class="font-semibold ${w >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}">${w >= 0 ? '+' : ''}${w.toFixed(2)}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function drawNeuralNet() {
+      const canvas = document.getElementById('nnCanvas');
+      const { ctx, w, h, isDark } = setupHiDPICanvas(canvas);
+      ctx.fillStyle = isDark ? '#020617' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      nnState.nodeCoords = [];
+      const layerCount = nnState.layers.length;
+      const xPad = Math.max(64, w * 0.14);
+
+      nnState.layers.forEach((layer, lIdx) => {
+        const x = xPad + (lIdx / (layerCount - 1)) * (w - xPad * 2);
+        const coords = layer.map((node, nIdx) => {
+          const spacing = (h - 80) / (layer.length + 1);
+          const y = 40 + spacing * (nIdx + 1);
+          return { x, y, l: lIdx, n: nIdx };
+        });
+        nnState.nodeCoords.push(coords);
+      });
+
+      // Draw edges
+      for (let l = 0; l < layerCount - 1; l++) {
+        const fromLayer = nnState.nodeCoords[l];
+        const toLayer = nnState.nodeCoords[l + 1];
+        fromLayer.forEach((a, i) => {
+          toLayer.forEach((b, j) => {
+            const weight = nnState.weights[l][i][j];
+            const isHighlighted =
+              (nnState.selected.l === l + 1 && nnState.selected.n === j) ||
+              (nnState.selected.l === l && nnState.selected.n === i);
+            ctx.strokeStyle = weight >= 0
+              ? (isHighlighted ? 'rgba(79, 70, 229, 0.85)' : 'rgba(79, 70, 229, 0.22)')
+              : (isHighlighted ? 'rgba(244, 63, 94, 0.85)' : 'rgba(244, 63, 94, 0.22)');
+            ctx.lineWidth = isHighlighted ? 2.8 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          });
+        });
+      }
+
+      // Draw nodes
+      nnState.nodeCoords.forEach((coords, lIdx) => {
+        coords.forEach((c, nIdx) => {
+          const node = nnState.layers[lIdx][nIdx];
+          const isSelected = nnState.selected.l === lIdx && nnState.selected.n === nIdx;
+          ctx.fillStyle = isSelected ? '#4f46e5' : (isDark ? '#0f172a' : '#ffffff');
+          ctx.strokeStyle = isSelected ? '#c7d2fe' : '#4f46e5';
+          ctx.lineWidth = isSelected ? 3.5 : 2;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isSelected ? '#ffffff' : (isDark ? '#f1f5f9' : '#0f172a');
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(node.id, c.x, c.y);
+        });
+      });
+    }
+
+    (function initNeuralNet() {
+      const canvas = document.getElementById('nnCanvas');
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        for (const layer of nnState.nodeCoords) {
+          for (const c of layer) {
+            if (Math.hypot(mx - c.x, my - c.y) <= 26) {
+              nnState.selected = { l: c.l, n: c.n };
+              renderNnInspector();
+              drawNeuralNet();
+              return;
+            }
+          }
+        }
+      });
+
+      document.getElementById('nnForwardBtn').addEventListener('click', () => {
+        const rand = () => Number((Math.random() * 1.6 - 0.8).toFixed(2));
+        nnState.layers[0][0].a = rand();
+        nnState.layers[0][1].a = rand();
+        for (let l = 1; l < nnState.layers.length; l++) {
+          nnState.layers[l].forEach((node, j) => {
+            let z = 0;
+            nnState.layers[l - 1].forEach((prev, i) => {
+              z += prev.a * nnState.weights[l - 1][i][j];
+            });
+            node.a = Number(Math.tanh(z).toFixed(2));
+          });
+        }
+        renderNnInspector();
+        drawNeuralNet();
+      });
+
+      document.getElementById('nnBackpropBtn').addEventListener('click', () => {
+        const alpha = 0.25;
+        nnState.layers.forEach((layer) => {
+          layer.forEach((node) => {
+            node.g = Number((Math.random() * 0.4 - 0.2).toFixed(2));
+          });
+        });
+        for (let l = 0; l < nnState.weights.length; l++) {
+          for (let i = 0; i < nnState.weights[l].length; i++) {
+            for (let j = 0; j < nnState.weights[l][i].length; j++) {
+              const grad = nnState.layers[l + 1][j].g * nnState.layers[l][i].a;
+              nnState.weights[l][i][j] = Number(
+                Math.max(-1.5, Math.min(1.5, nnState.weights[l][i][j] - alpha * grad)).toFixed(2)
+              );
+            }
+          }
+        }
+        renderNnInspector();
+        drawNeuralNet();
+      });
+
+      renderNnInspector();
+      drawNeuralNet();
+    })();
+
+    // =========================================================================
+    // 7. Interactive Knowledge Check Quiz
+    // =========================================================================
+    (function initQuiz() {
+      const questions = [
+        {
+          q: 'What primarily distinguishes machine learning from traditional programming?',
+          options: [
+            'ML never uses mathematics',
+            'Parameters are inferred from data and labels rather than hand-coded rules',
+            'ML only runs on GPUs'
+          ],
+          correct: 1,
+          explain: 'In ML, optimization discovers weights from examples instead of relying solely on explicit human-authored rules.'
+        },
+        {
+          q: 'If the learning rate α in gradient descent is far too large, what is most likely to happen?',
+          options: [
+            'The loss oscillates or diverges instead of converging',
+            'The model automatically stops overfitting',
+            'Training data labels are re-ordered'
+          ],
+          correct: 0,
+          explain: 'Overshooting the valley floor causes updates to bounce wildly or blow up.'
+        },
+        {
+          q: 'Which symptom is the hallmark of overfitting?',
+          options: [
+            'High training error and high validation error',
+            'Very low training error paired with much higher validation error',
+            'Zero parameters in the model'
+          ],
+          correct: 1,
+          explain: 'Memorizing training noise lowers train MSE while hurting generalization on unseen validation points.'
+        },
+        {
+          q: 'Which paradigm learns from delayed rewards through trial-and-error interaction?',
+          options: [
+            'Supervised learning',
+            'Unsupervised learning',
+            'Reinforcement learning'
+          ],
+          correct: 2,
+          explain: 'Reinforcement learning optimizes a policy using state transitions and scalar rewards.'
+        },
+        {
+          q: 'What does backpropagation compute?',
+          options: [
+            'Gradients of the loss with respect to weights using the chain rule',
+            'K-means cluster centroids',
+            'The final test-set confusion matrix'
+          ],
+          correct: 0,
+          explain: 'Backpropagation efficiently propagates error gradients backward through layers.'
+        }
+      ];
+
+      const answered = Array(questions.length).fill(null);
+      const container = document.getElementById('quizContainer');
+
+      function renderQuiz() {
+        const score = answered.filter((v, i) => v === questions[i].correct).length;
+        document.getElementById('quizScore').textContent = `${score} / ${questions.length}`;
+
+        container.innerHTML = questions.map((item, qIdx) => {
+          const choice = answered[qIdx];
+          return `
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <p class="font-medium text-sm sm:text-base"><span class="font-mono text-indigo-600 dark:text-indigo-400 mr-2">Q${qIdx + 1}.</span>${item.q}</p>
+              <div class="mt-3 space-y-2">
+                ${item.options.map((opt, oIdx) => {
+                  let cls = 'border-slate-200 dark:border-slate-800 hover:border-indigo-400';
+                  if (choice !== null) {
+                    if (oIdx === item.correct) cls = 'border-emerald-500 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200';
+                    else if (oIdx === choice) cls = 'border-rose-500 bg-rose-500/10 text-rose-800 dark:text-rose-200';
+                  }
+                  return `
+                    <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt w-full text-left px-4 py-2.5 rounded-xl border text-sm transition ${cls}">
+                      ${opt}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${choice !== null ? `<p class="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800">${item.explain}</p>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.quiz-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            answered[Number(btn.dataset.q)] = Number(btn.dataset.o);
+            renderQuiz();
+          });
+        });
+      }
+
+      document.getElementById('quizResetBtn').addEventListener('click', () => {
+        answered.fill(null);
+        renderQuiz();
+      });
+      renderQuiz();
+    })();
+
+    // =========================================================================
+    // 8. Responsive Canvas Redraw
+    // =========================================================================
+    function redrawAllCanvases() {
+      drawLinearRegression();
+      drawPolyLab();
+      drawNeuralNet();
+    }
+    window.addEventListener('resize', redrawAllCanvases);
+  </script>
+</body>
+</html>
